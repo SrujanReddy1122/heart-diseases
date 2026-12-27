@@ -16,6 +16,7 @@ Python, Flask, scikit-learn, pandas, HTML, CSS and JavaScript.
 
 ## Project structure
 
+```
 heart-diseases/
 ├── app.py                # Flask app
 ├── main.py               # Trains, evaluates and saves the model
@@ -24,11 +25,13 @@ heart-diseases/
 ├── procfile              # Start command for deployment
 └── templates/
     └── index.html        # Web page
+```
 
 ## Getting started
 
 You need Python 3.12 or newer.
 
+```bash
 git clone https://github.com/SrujanReddy1122/heart-diseases.git
 cd heart-diseases
 
@@ -37,6 +40,7 @@ source venv/bin/activate      # Windows: venv\Scripts\activate
 
 pip install -r requirements.txt
 python app.py
+```
 
 Open http://127.0.0.1:5000 in your browser.
 
