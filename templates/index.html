@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heart Disease Risk Classifier</title>
+<style>
+  /* ---------- COLORS ---------- */
+  :root{
+    --bg:#f2f7f8; --ink:#10262e; --mute:#526a73; --card:#ffffff; --line:#d3e3e6; --field:#f8fbfc;
+    --navy:#0b3954; --teal:#087e8b; --blue:#1d5f99; --plum:#7a3e65; --amber:#a15c00; --green:#2f7d4f; --red:#b3364a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+
+  /* ---------- HEADER ---------- */
+  header{background:linear-gradient(120deg,var(--navy),var(--teal));color:#fff;padding:44px 20px 70px;text-align:center}
+  header h1{margin:0 0 8px;font-size:clamp(1.8rem,5vw,2.8rem);letter-spacing:-.5px}
+  header p{margin:0 auto;max-width:560px;opacity:.95}
+  .heart{display:inline-block;animation:beat 1.2s infinite}
+  @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+  @media (prefers-reduced-motion:reduce){.heart{animation:none}}
+
+  main{max-width:900px;margin:-44px auto 60px;padding:0 16px}
+
+  /* ---------- SECTIONS ---------- */
+  .section{background:var(--card);border-radius:16px;padding:20px 20px 8px;margin-bottom:20px;
+           box-shadow:0 8px 24px rgba(11,57,84,.12);border-top:6px solid var(--c)}
+  .section h2{margin:0 0 14px;font-size:1.15rem;color:var(--c)}
+  .s1{--c:var(--blue)} .s2{--c:var(--teal)} .s3{--c:var(--amber)} .s4{--c:var(--plum)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px;margin-bottom:12px}
+
+  .t{display:block;font-weight:700;font-size:.92rem;margin-bottom:5px}
+  .t small{font-weight:400;color:var(--mute)}
+  input[type=number]{width:100%;padding:10px 12px;font:inherit;border:2px solid var(--line);border-radius:10px;background:var(--field)}
+  input[type=number]:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+  [aria-invalid=true]{border-color:var(--red)!important}
+
+  /* ---------- PILL BUTTONS ---------- */
+  .pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pills label{cursor:pointer;position:relative}
+  .pills input{position:absolute;opacity:0;pointer-events:none}
+  .pills span{display:inline-block;padding:8px 16px;border-radius:999px;border:2px solid var(--line);background:var(--field);font-weight:600;font-size:.9rem;transition:.15s}
+  .pills input:checked+span{color:#fff;background:var(--c);border-color:var(--c)}
+  .pills input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+  .pills.group-invalid span{border-color:var(--red)}
+
+  /* ---------- BUTTONS ---------- */
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+  button{font-family:inherit;font-size:1rem;font-weight:700;padding:13px 28px;border-radius:12px;border:0;cursor:pointer}
+  #go{color:#fff;background:linear-gradient(120deg,var(--navy),var(--teal));box-shadow:0 6px 16px rgba(8,126,139,.35)}
+  #go:hover{filter:brightness(1.08)}
+  #reset{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+  button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  #err{color:var(--red);font-weight:700;margin:0 0 12px}
+
+  /* ---------- RESULT ---------- */
+  #out{border-radius:16px;padding:24px;margin-bottom:20px;color:#fff;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+  #out.yes{background:linear-gradient(135deg,#8f2438,var(--red))}
+  #out.no{background:linear-gradient(135deg,#1f6140,var(--green))}
+  #out h2{margin:0;font-size:1.6rem}
+  .foot{text-align:center;color:var(--mute);font-size:.85rem}
+</style>
+</head>
+<body>
+{% macro number(name, label, unit, hint, step=1) %}
+<div>
+  <label class="t" for="{{ name }}">{{ label }} {% if unit %}<small>({{ unit }})</small>{% endif %}</label>
+  <input id="{{ name }}" name="{{ name }}" data-label="{{ label }}" type="number" step="{{ step }}" placeholder="{{ hint }}" value="{{ form.get(name, '') }}">
+</div>
+{% endmacro %}
+{% macro pills(name, label, options) %}
+<div>
+  <span class="t">{{ label }}</span>
+  <div class="pills" data-name="{{ name }}" data-label="{{ label }}" role="radiogroup" aria-label="{{ label }}">
+    {% for value, text in options %}
+    <label><input type="radio" name="{{ name }}" value="{{ value }}" {% if form.get(name) == value %}checked{% endif %}><span>{{ text }}</span></label>
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+<header>
+  <h1><span class="heart">❤️</span> Heart Disease Risk Classifier</h1>
+  <p>Fill in all 13 inputs and the model will classify the risk of heart disease as <b>higher</b> or <b>lower</b>.</p>
+</header>
+
+<main>
+  <form id="form" method="post" action="/" novalidate>
+    <div class="section s1"><h2>Body measurements</h2><div class="grid">
+      {{ number("age", "Age", "years", "29 to 77") }}
+      {{ pills("sex", "Sex", [("1", "Male"), ("0", "Female")]) }}
+      {{ number("trestbps", "Resting blood pressure", "mmHg", "94 to 192") }}
+    </div></div>
+
+    <div class="section s2"><h2>Blood tests</h2><div class="grid">
+      {{ number("chol", "Cholesterol", "mg/dL", "131 to 564") }}
+      {{ pills("fbs", "Fasting blood sugar above 120 mg/dL", [("1", "Yes"), ("0", "No")]) }}
+    </div></div>
+
+    <div class="section s3"><h2>Exercise and ECG</h2><div class="grid">
+      {{ pills("restecg", "Resting ECG result (code)", [("0", "0"), ("1", "1"), ("2", "2")]) }}
+      {{ number("thalach", "Maximum heart rate", "bpm", "88 to 202") }}
+      {{ pills("exang", "Exercise-induced angina", [("1", "Yes"), ("0", "No")]) }}
+      {{ number("oldpeak", "ST depression (oldpeak)", "", "0 to 5.6", 0.1) }}
+      {{ pills("slope", "ST segment slope (code)", [("0", "0"), ("1", "1"), ("2", "2")]) }}
+    </div></div>
+
+    <div class="section s4"><h2>Medical history</h2><div class="grid">
+      {{ pills("cp", "Chest pain type (code)", [("0", "0"), ("1", "1"), ("2", "2"), ("3", "3")]) }}
+      {{ pills("ca", "Major vessels seen on fluoroscopy", [("0", "0"), ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4")]) }}
+      {{ pills("thal", "Thalassemia test (code)", [("0", "0"), ("1", "1"), ("2", "2"), ("3", "3")]) }}
+    </div></div>
+
+    <p id="err" role="alert"></p>
+    <div class="actions">
+      <button type="submit" id="go">Classify</button>
+      <button type="button" id="reset">Clear form</button>
+    </div>
+  </form>
+
+  {% if result %}
+  {% set high = result.startswith("Higher") %}
+  <section id="out" class="{{ 'yes' if high else 'no' }}" aria-live="polite">
+    <h2>{{ "⚠️" if high else "✅" }} {{ result }}</h2>
+  </section>
+  {% endif %}
+  <p class="foot">Educational demo only. Not medical advice.</p>
+</main>
+
+<script>
+const form = document.getElementById("form"), err = document.getElementById("err");
+const numbers = form.querySelectorAll("input[type=number]"), groups = form.querySelectorAll(".pills");
+
+/* stop the submit if anything is empty, so Flask always gets 13 values */
+form.addEventListener("submit", e => {
+  const missing = [];
+  numbers.forEach(el => {
+    const bad = el.value === "";
+    el.toggleAttribute("aria-invalid", bad);
+    if (bad) missing.push(el.dataset.label);
+  });
+  groups.forEach(g => {
+    const bad = !g.querySelector("input:checked");
+    g.classList.toggle("group-invalid", bad);
+    if (bad) missing.push(g.dataset.label);
+  });
+  if (missing.length) { e.preventDefault(); err.textContent = "Please fill in: " + missing.join(", ") + "."; }
+});
+
+document.getElementById("reset").onclick = () => {
+  numbers.forEach(el => { el.value = ""; el.removeAttribute("aria-invalid"); });
+  groups.forEach(g => { g.classList.remove("group-invalid"); g.querySelectorAll("input").forEach(r => r.checked = false); });
+  err.textContent = "";
+  const out = document.getElementById("out");
+  if (out) out.remove();
+};
+
+const out = document.getElementById("out");
+if (out) out.scrollIntoView({block: "nearest"});
+</script>
+</body>
+</html>
